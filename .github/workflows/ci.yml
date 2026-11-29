@@ -7,6 +7,6 @@ on:
 
 jobs:
   ruby-ci:
-    uses: Captive-Studio/captive-ci/.github/workflows/ruby-ci.yml@e7ca7d814b34951697da46f3e150b1d853d0cea4 # main
+    uses: Captive-Studio/captive-ci/.github/workflows/ruby-ci.yml@10f1b1875d7d3b942bc7a9716bcc5ac11bbe7e05 # main
     with:
       lint-command: bundle exec rubocop -f github
