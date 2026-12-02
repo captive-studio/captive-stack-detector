@@ -144,6 +144,25 @@ Condition : un `package.json` à la racine avec la dépendance `expo` (dans `dep
 }
 ```
 
+### Agir après l'export web : script `postexport`
+
+Captive construit la version web avec `npx expo export --platform web --source-maps`. Pour agir sur le résultat avant sa mise en ligne, par exemple envoyer les source maps à votre outil de suivi d'erreurs, déclarez un script `postexport` :
+
+```json
+{
+  "scripts": {
+    "postexport": "[ -z \"$SENTRY_AUTH_TOKEN\" ] || npx sentry-expo-upload-sourcemaps dist"
+  }
+}
+```
+
+- Il est lancé juste après l'export, depuis la racine du dépôt. Le dossier `dist/` est complet, fichiers `.map` compris.
+- Les variables de build de l'application sont disponibles (ici `SENTRY_AUTH_TOKEN`). Prévoyez leur absence, par exemple en local.
+- S'il échoue, le déploiement échoue. Ajoutez `|| true` si l'étape ne doit jamais bloquer une mise en ligne.
+- Les fichiers `.map` sont supprimés ensuite, dans tous les cas : ils ne sont jamais servis publiquement.
+
+Ce script est facultatif. Sans lui, la version web est construite et servie telle quelle.
+
 ## Ma création est refusée
 
 | Message | Cause | Que faire |
