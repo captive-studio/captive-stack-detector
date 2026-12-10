@@ -17,4 +17,4 @@ group :test do
   gem "rubycritic", require: false
 end
 
-gem "webmock", "~> 3.26", group: :test
+gem "webmock", "~> 4.0", group: :test
