@@ -105,6 +105,19 @@ RSpec.describe CaptiveStackDetector::PackageJsonAnalyzer do
     expect(described_class.new(pkg).subtype).to be_nil
   end
 
+  %w[express koa fastify @nestjs/core @hapi/hapi].each do |framework|
+    it "retourne subtype server pour un serveur HTTP #{framework} en dépendance" do
+      pkg = JSON.generate({ "dependencies" => { framework => "1.0.0" }, "scripts" => { "start" => "node server.js" } })
+      expect(described_class.new(pkg).subtype).to eq("server")
+    end
+  end
+
+  it "garde en statique une SPA qui n'a express qu'en devDependencies" do
+    pkg = JSON.generate({ "devDependencies" => { "express" => "4.0.0", "vite" => "5.0.0" },
+                          "scripts" => { "build" => "vite build" }, })
+    expect(described_class.new(pkg).subtype).to be_nil
+  end
+
   describe "#public_env_prefix" do
     def prefixe(deps) = described_class.new(JSON.generate({ "dependencies" => deps })).public_env_prefix
 

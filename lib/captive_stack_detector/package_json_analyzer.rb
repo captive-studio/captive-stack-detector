@@ -25,7 +25,7 @@ module CaptiveStackDetector
     end
 
     def subtype
-      SsrFrameworkDetector.server?(deps) ? "server" : nil
+      SsrFrameworkDetector.server?(deps, @parsed.fetch("dependencies", {})) ? "server" : nil
     end
 
     def database
