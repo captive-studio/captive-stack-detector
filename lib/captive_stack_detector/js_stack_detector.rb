@@ -3,6 +3,7 @@
 require_relative "../captive_stack_detector"
 require_relative "package_json_analyzer"
 require_relative "js_env_detector"
+require_relative "procfile"
 
 module CaptiveStackDetector
   class JsStackDetector
@@ -32,14 +33,8 @@ module CaptiveStackDetector
     private
 
     def build_worker
-      procfile = @reader.read("Procfile")
-      return nil unless procfile
-
-      procfile.each_line do |line|
-        m = line.match(/^worker:\s*(.+)$/)
-        return Worker.new(command: m[1].strip) if m
-      end
-      nil
+      command = Procfile.worker(@reader.read("Procfile"))
+      command ? Worker.new(command: command) : nil
     end
   end
 end
