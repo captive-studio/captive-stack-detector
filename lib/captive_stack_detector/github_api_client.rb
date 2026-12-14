@@ -20,7 +20,7 @@ module CaptiveStackDetector
 
     def fetch(filename)
       # Les noms comme [id].vue (routes dynamiques Nuxt) ne sont pas des URI valides tels quels.
-      body = get("contents/#{filename.split('/').map { URI.encode_uri_component(_1) }.join('/')}")
+      body = get("contents/#{URI.encode_uri_component(filename).gsub('%2F', '/')}")
       return nil unless body
 
       Base64.decode64(JSON.parse(body)["content"]).force_encoding("utf-8")
