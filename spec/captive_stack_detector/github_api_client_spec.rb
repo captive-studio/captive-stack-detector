@@ -21,6 +21,12 @@ RSpec.describe CaptiveStackDetector::GithubApiClient do
     expect(client.fetch("Gemfile")).to eq("gem 'rails'")
   end
 
+  it "encode les segments du chemin, comme les routes dynamiques [id].vue" do
+    stub_request(:get, "https://api.github.com/repos/#{repo}/contents/pages/edit/%5Bid%5D.vue")
+      .to_return(status: 200, body: JSON.generate({ "content" => Base64.encode64("<template/>") }))
+    expect(client.fetch("pages/edit/[id].vue")).to eq("<template/>")
+  end
+
   it "liste récursivement les fichiers d'un dossier via l'API Trees" do
     stub_request(:get, "https://api.github.com/repos/#{repo}/git/trees/HEAD?recursive=1")
       .to_return(
