@@ -8,28 +8,25 @@ module CaptiveStackDetector
       @reader = reader
     end
 
+    # Une source présente mais sans version (.tool-versions sans ligne nodejs, .nvmrc vide)
+    # passe à la suivante.
     def detect
-      return from_nvmrc    if (nvmrc = @reader.read(".nvmrc"))
-      return from_tool_versions if (tv = @reader.read(".tool-versions"))
-      return from_package_json  if (pkg = @reader.read("package.json"))
-
-      nil
+      from_nvmrc || from_tool_versions || from_package_json
     end
 
     private
 
     def from_nvmrc
-      @reader.read(".nvmrc").strip.sub(/^v/, "").split(".").first
+      @reader.read(".nvmrc")&.strip&.sub(/^v/, "")&.[](/\A\d+/)
     end
 
     def from_tool_versions
-      m = @reader.read(".tool-versions")&.match(/^nodejs\s+(\d+)/)
-      m&.[](1)
+      @reader.read(".tool-versions")&.[](/^nodejs\s+(\d+)/, 1)
     end
 
     def from_package_json
-      m = JSON.parse(@reader.read("package.json")).dig("engines", "node")&.match(/\d+/)
-      m&.[](0)
+      pkg = @reader.read("package.json")
+      pkg && JSON.parse(pkg).dig("engines", "node")&.[](/\d+/)
     end
   end
 end
