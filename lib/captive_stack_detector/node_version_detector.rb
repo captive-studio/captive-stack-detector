@@ -1,35 +1,27 @@
 # frozen_string_literal: true
 
 require "json"
+require_relative "tool_versions"
 
 module CaptiveStackDetector
+  # La version majeure de Node, lue dans le premier fichier présent, même s'il n'en dit rien.
   class NodeVersionDetector
+    SOURCES = {
+      ".nvmrc"           => ->(content) { content.strip.sub(/^v/, "").split(".").first },
+      ToolVersions::FILE => ->(content) { ToolVersions.version(content, "nodejs")&.[](/\A\d+/) },
+      "package.json"     => ->(content) { JSON.parse(content).dig("engines", "node")&.match(/\d+/)&.to_s },
+    }.freeze
+
     def initialize(reader)
       @reader = reader
     end
 
     def detect
-      return from_nvmrc    if (nvmrc = @reader.read(".nvmrc"))
-      return from_tool_versions if (tv = @reader.read(".tool-versions"))
-      return from_package_json  if (pkg = @reader.read("package.json"))
-
+      SOURCES.each do |file, major|
+        content = @reader.read(file)
+        return major.call(content) if content
+      end
       nil
-    end
-
-    private
-
-    def from_nvmrc
-      @reader.read(".nvmrc").strip.sub(/^v/, "").split(".").first
-    end
-
-    def from_tool_versions
-      m = @reader.read(".tool-versions")&.match(/^nodejs\s+(\d+)/)
-      m&.[](1)
-    end
-
-    def from_package_json
-      m = JSON.parse(@reader.read("package.json")).dig("engines", "node")&.match(/\d+/)
-      m&.[](0)
     end
   end
 end

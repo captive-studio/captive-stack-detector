@@ -7,7 +7,7 @@ module CaptiveStackDetector
   # sans subtype, servie telle quelle. Supabase (et sa base Postgres) se reconnaît à son dossier, faute de package.json.
   class StaticSiteDetector
     ENTRIES = %w[public/index.html index.html].freeze
-    NO_RUNTIME = Runtime.new(ruby: nil, node: nil)
+    NO_RUNTIME = Runtime.new
     NO_SERVICES = Services.new(database: nil, queue: nil, backend: nil)
     # Supabase repose sur Postgres, comme le déduit PackageJsonAnalyzer pour une stack Node.
     SUPABASE = Services.new(database: "postgres", queue: nil, backend: "supabase")

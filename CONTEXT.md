@@ -11,6 +11,7 @@ Valeurs supportées :
 | `rails` | Gemfile présent contenant `gem 'rails'` |
 | `node` | package.json présent avec un script `"start"` ou `"build"`, sans dépendance `expo` ; ou Site statique |
 | `expo` | package.json présent avec la dépendance `expo` (script `"start"` non requis) |
+| `php` | Sans Gemfile, `public/index.php` ou `index.php` présent, même à côté d'un package.json |
 
 Tout autre cas lève `CaptiveStackDetector::UnsupportedStack`, avec une **UnsupportedReason**. Un package.json sans script `"start"` ni `"build"` (package npm, monorepo racine) n'est pas une stack déployable.
 
@@ -48,7 +49,10 @@ Raison pour laquelle un dépôt n'est pas une Stack déployable.
 
 | Valeur | Cas |
 | --- | --- |
-| `no_manifest` | Ni Gemfile ni package.json ni `index.html` (racine ou `public/`) |
+| `no_manifest` | Ni Gemfile, ni package.json, ni `index.php`, ni `index.html` (racine ou `public/`) |
+| `no_php_entry` | composer.json sans `index.php` (racine ou `public/`), ni autre stack reconnue |
+| `php_version` | Aucune version de PHP maintenue ne satisfait l'app et ses dépendances verrouillées |
+| `wordpress` | WordPress : il écrit médias et extensions sur son disque, qui n'est pas conservé |
 | `no_rails` | Gemfile sans la gem `rails` |
 | `no_node_entry` | package.json sans dépendance `expo` ni script `start` ou `build` |
 
@@ -72,13 +76,15 @@ Résultat complet de la détection, retourné par `CaptiveStackDetector.detect(.
 }
 ```
 
-- `type` — valeur de Stack (`rails`, `node`, `expo`)
-- `subtype` — précision sur le type Rails : `app` (assets présents) ou `api` (pas d'assets). Voir **RailsSubtype**. Pour Node : `server` avec Next, Nuxt, SvelteKit, Remix, l'adaptateur `@astrojs/node`, ou un serveur HTTP (`express`, `koa`, `fastify`, `@nestjs/core`, `@hapi/hapi`) dans `dependencies` ; `nil` pour les fichiers statiques, dont Astro sans adaptateur Node. `nil` pour Expo.
-- `services.database` — `"postgres"` si dépendance détectée (`gem 'pg'` pour Rails ; `pg` ou `postgres` (postgres.js) pour Node ; les ORM comme Prisma ou Drizzle ne comptent pas, ils parlent aussi d'autres moteurs), `nil` sinon. Extensible à d'autres moteurs (`"mysql"`, etc.)
+- `type` — valeur de Stack (`rails`, `node`, `expo`, `php`)
+- `subtype` — précision sur le type Rails : `app` (assets présents) ou `api` (pas d'assets). Voir **RailsSubtype**. Pour Node : `server` avec Next, Nuxt, SvelteKit, Remix, l'adaptateur `@astrojs/node`, ou un serveur HTTP (`express`, `koa`, `fastify`, `@nestjs/core`, `@hapi/hapi`) dans `dependencies` ; `nil` pour les fichiers statiques, dont Astro sans adaptateur Node. `nil` pour Expo. Pour PHP : `symfony`, `laravel`, ou `nil` sans framework.
+- `services.database` — `"postgres"` si dépendance détectée (`gem 'pg'` pour Rails ; `pg` ou `postgres` (postgres.js) pour Node ; les ORM comme Prisma ou Drizzle ne comptent pas, ils parlent aussi d'autres moteurs), `nil` sinon. Pour PHP, `"postgres"` ou `"mariadb"` (MySQL compris), lu dans la configuration versionnée, à défaut dans les extensions exigées, à défaut dans le code sans framework.
 - `services.queue` — `"redis"` si dépendance détectée (`gem 'redis'`, `gem 'sidekiq'` pour Rails ; `redis` ou `ioredis` pour Node), `nil` sinon.
 - `worker.command` — commande du worker, par ordre de priorité : ligne `worker:` du Procfile ; `"bundle exec sidekiq"` si `gem 'sidekiq'` ; `"bin/jobs"` si `gem 'solid_queue'` **et** un **SolidQueueUsage**. `nil` sinon. Voir ADR 0002.
 - `runtime.ruby` — version Ruby extraite de `.tool-versions`, `nil` si absente.
 - `runtime.node` — version Node extraite de `.nvmrc`, `.tool-versions`, ou `package.json engines.node`, `nil` si absente.
+- `runtime.php` — version PHP maintenue la plus récente que composer.json, composer.lock, `.php-version` et `.tool-versions` acceptent, `nil` hors PHP.
+- `php_extensions` — extensions `ext-*` exigées par composer.json et composer.lock, sans préfixe ni dépendances de développement, `[]` hors PHP.
 - `env_vars` — Hash des variables d'environnement requises détectées dans `config/storage.yml` (clé → `"placeholder"`). `{}` si aucune.
 - `recommendations` — liste de **Recommandation**, `[]` par défaut et pour tout backend autre que Supabase.
 
@@ -135,7 +141,7 @@ La gem opère dans deux modes :
 
 **Mode GitHub** (`github_token:` + `repo:`) : la gem fetche les fichiers via l'API GitHub REST avec le token fourni. Utilisé dans captive-dashboard lors de la création d'une app.
 
-Dans les deux modes, les fichiers lus sont : `Gemfile`, `package.json`, `Procfile`, `.tool-versions`, `.nvmrc`, `config/storage.yml`, `config/recurring.yml`. Le dossier `app/jobs/` est listé (sans lecture du contenu).
+Dans les deux modes, les fichiers lus sont : `Gemfile`, `package.json`, `Procfile`, `.tool-versions`, `.nvmrc`, `config/storage.yml`, `config/recurring.yml`. Le dossier `app/jobs/` est listé (sans lecture du contenu). Pour PHP s'ajoutent `composer.json`, `composer.lock`, `.php-version`, les modèles d'environnement et le `.env` versionné, dont seul le moteur de la base est lu ; sans framework, jusqu'à 50 fichiers `.php`.
 
 ---
 

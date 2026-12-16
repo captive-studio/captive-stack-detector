@@ -13,6 +13,19 @@ RSpec.describe CaptiveStackDetector do
     end
   end
 
+  describe "Worker" do
+    it "n'existe pas sans commande" do
+      expect(described_class::Worker.for(nil)).to be_nil
+      expect(described_class::Worker.for("bin/jobs").command).to eq("bin/jobs")
+    end
+  end
+
+  describe "Runtime" do
+    it "laisse nil les langages absents" do
+      expect(described_class::Runtime.new(node: "22").to_h).to eq(ruby: nil, node: "22", php: nil)
+    end
+  end
+
   describe "Result" do
     it "expose system_packages" do
       result = described_class::Result.new(

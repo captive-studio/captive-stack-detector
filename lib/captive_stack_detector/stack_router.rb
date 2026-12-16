@@ -4,6 +4,7 @@ require_relative "types"
 require_relative "gemfile_analyzer"
 require_relative "rails_stack_detector"
 require_relative "js_stack_detector"
+require_relative "php_stack_detector"
 require_relative "static_site_detector"
 require_relative "missing_manifest"
 
@@ -15,11 +16,14 @@ module CaptiveStackDetector
     end
 
     def detect
-      gemfile      = @reader.read("Gemfile")
-      package_json = @reader.read("package.json")
-
+      gemfile = @reader.read("Gemfile")
       return RailsStackDetector.new(@reader, GemfileAnalyzer.new(gemfile)).detect if gemfile
 
+      # Avant package.json : une app Laravel en a un, pour ses assets.
+      php = PhpStackDetector.new(@reader)
+      return php.detect if php.entry?
+
+      package_json = @reader.read("package.json")
       static_site = StaticSiteDetector.new(@reader)
       # Un package.json sans point d'entrée (Supabase CLI, prettier…) n'est que de l'outillage :
       # un index.html présent reste servi tel quel au lieu d'un refus no_node_entry.

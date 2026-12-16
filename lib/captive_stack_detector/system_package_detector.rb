@@ -2,6 +2,7 @@
 
 require_relative "aptfile_parser"
 require_relative "gem_package_map"
+require_relative "system_package_log"
 
 module CaptiveStackDetector
   # Paquets APT à installer dans l'image : ceux qu'exigent les gems du Gemfile/Gemfile.lock, plus l'Aptfile.
@@ -12,28 +13,17 @@ module CaptiveStackDetector
     end
 
     def packages
-      result = (from_gemfile + from_aptfile).uniq
-      $stderr.puts "[captive-stack-detector] paquets système détectés : #{describe(result, "aucun")}"
-      result
+      (from_gemfile + from_aptfile).uniq.tap { |packages| SystemPackageLog.total(packages) }
     end
 
     private
 
     def from_gemfile
-      GemPackageMap.matches(*@gem_sources).each_with_object([]) do |(gem, pkgs), result|
-        $stderr.puts "[captive-stack-detector] gem '#{gem}' détecté → #{describe(pkgs, "aucun paquet")}"
-        result.concat(pkgs)
-      end
-    end
-
-    def describe(pkgs, none)
-      pkgs.any? ? pkgs.join(", ") : none
+      GemPackageMap.matches(*@gem_sources).flat_map { |gem, packages| packages.tap { SystemPackageLog.gem(gem, packages) } }
     end
 
     def from_aptfile
-      AptfileParser.parse(@aptfile).each do |pkg|
-        $stderr.puts "[captive-stack-detector] Aptfile → paquet '#{pkg}'"
-      end
+      AptfileParser.parse(@aptfile).each { |package| SystemPackageLog.aptfile(package) }
     end
   end
 end

@@ -1,8 +1,8 @@
 # Stacks supportées
 
-Quand vous créez une application, Captive lit votre dépôt GitHub pour savoir **comment le construire et le lancer**. Cette famille de déploiement s'appelle la **stack**. Captive en connaît trois : **Rails**, **Node** et **Expo**. Si votre dépôt n'entre dans aucune, la création est refusée avec la raison exacte.
+Quand vous créez une application, Captive lit votre dépôt GitHub pour savoir **comment le construire et le lancer**. Cette famille de déploiement s'appelle la **stack**. Captive en connaît quatre : **Rails**, **Node**, **Expo** et **PHP**. Si votre dépôt n'entre dans aucune, la création est refusée avec la raison exacte.
 
-Captive ne lit que **la racine du dépôt** : un `Gemfile` ou un `package.json` placé dans un sous-dossier n'est pas vu.
+Captive ne lit que **la racine du dépôt** : un `Gemfile`, un `package.json` ou un `composer.json` placé dans un sous-dossier n'est pas vu.
 
 ## Rails
 
@@ -165,11 +165,42 @@ Captive construit la version web avec `npx expo export --platform web --source-m
 
 Ce script est facultatif. Sans lui, la version web est construite et servie telle quelle.
 
+## PHP
+
+Condition : pas de `Gemfile` à la racine, et un `public/index.php` ou un `index.php` à la racine. Symfony, Laravel et PHP sans framework sont pris en charge. Un `package.json` à côté, pour les assets, ne change pas la stack.
+
+- **Symfony** est reconnu à `symfony/framework-bundle` dans `composer.json`, **Laravel** à `laravel/framework`. Sans l'un ni l'autre, l'application est traitée comme du PHP sans framework ; `composer.json` n'est alors pas obligatoire.
+- Si `public/index.php` existe, seul le dossier `public/` a vocation à être servi.
+
+### Version et extensions
+
+Captive choisit la version de PHP la plus récente, parmi 8.3, 8.4 et 8.5, qu'acceptent à la fois votre `composer.json` et toutes les dépendances de `composer.lock`. Pour en imposer une, écrivez-la dans `.php-version` ou `.tool-versions`.
+
+Les extensions exigées par `composer.json` et `composer.lock` (`ext-intl`, `ext-gd`…) sont relevées. Celles des dépendances de développement sont ignorées.
+
+### Services
+
+- **Base de données** : Captive lit le moteur de `DB_CONNECTION` ou de `DATABASE_URL` dans `.env.example`, `.env.dist`, puis `.env`. `pgsql` et `postgresql` désignent PostgreSQL, `mysql` et `mariadb` désignent MariaDB. Seul le nom du moteur est lu, jamais l'adresse ni le mot de passe.
+- À défaut, l'extension exigée décide (`ext-pdo_pgsql`, `ext-pdo_mysql`, `ext-mysqli`…). Sans framework, Captive cherche enfin, dans les 50 fichiers `.php` les plus proches de la racine, une connexion `mysqli`, `pg_connect`, `mysql:` ou `pgsql:`.
+- **Redis** est reconnu à `ext-redis`, `predis/predis`, `snc/redis-bundle` ou `laravel/horizon`.
+- **Worker** : une ligne `worker: <commande>` dans un `Procfile`, par exemple `worker: php bin/console messenger:consume async`. Avec `laravel/horizon`, le worker est `php artisan horizon`.
+
+### Variables à renseigner
+
+Seules les variables laissées vides dans `.env.example`, `.env.sample` ou `.env.template` vous sont demandées. `APP_KEY`, `APP_SECRET`, `APP_URL` et les accès à la base et à Redis ne le sont pas.
+
+### WordPress
+
+WordPress n'est pas pris en charge : il enregistre médias, thèmes et extensions dans son propre dossier, qui n'est pas conservé d'un déploiement à l'autre.
+
 ## Ma création est refusée
 
 | Message | Cause | Que faire |
 | --- | --- | --- |
 | Aucun Gemfile ni package.json à la racine du dépôt. | Pas de fichier de dépendances ni d'`index.html` à la racine. | Vérifiez que l'application est bien à la racine du dépôt, pas dans un sous-dossier (`app/`, `frontend/`…). Les monorepos ne sont pas pris en charge. |
+| composer.json trouvé, mais sans index.php à la racine ni dans public/. | Bibliothèque PHP, ou application dont le point d'entrée est ailleurs (`web/`, `htdocs/`…). | Placez le point d'entrée dans `public/index.php`. |
+| Aucune version de PHP maintenue ne convient à cette application. | `composer.json`, `composer.lock` ou `.php-version` exigent une version autre que 8.3, 8.4 ou 8.5. | Mettez à jour la contrainte `php` et les dépendances, puis `composer.lock`. |
+| WordPress n'est pas pris en charge. | Le dépôt contient WordPress. | Voir [WordPress](#wordpress). |
 | Gemfile trouvé, mais sans la gem rails. | Application Ruby non Rails (Sinatra, Hanami…), ou `Gemfile` d'outillage dans un projet JavaScript. | Seul Rails est pris en charge côté Ruby. Si le `Gemfile` ne sert qu'à de l'outillage, retirez-le du dépôt. |
 | package.json trouvé, mais sans dépendance expo ni script start ou build. | Captive ne sait pas comment construire l'application, et aucun `index.html` ne permet de la servir telle quelle. | Ajoutez un script `build` (application web) ou `start` (serveur), comme dans les exemples ci-dessus, ou un `index.html` pour un site statique. |
 

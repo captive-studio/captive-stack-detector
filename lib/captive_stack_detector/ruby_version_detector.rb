@@ -1,31 +1,29 @@
 # frozen_string_literal: true
 
+require_relative "tool_versions"
+
 module CaptiveStackDetector
   class RubyVersionDetector
     def initialize(reader)
       @reader = reader
     end
 
+    # Le premier fichier présent fait foi, même s'il ne dit rien de Ruby.
     def detect
-      return from_tool_versions if @reader.read(".tool-versions")
-      return from_ruby_version   if @reader.read(".ruby-version")
-      return from_gemfile        if @reader.read("Gemfile")
+      tools = @reader.read(ToolVersions::FILE)
+      return ToolVersions.version(tools, "ruby") if tools
 
-      nil
+      from_ruby_version || from_gemfile
     end
 
     private
-
-    def from_tool_versions
-      @reader.read(".tool-versions")&.match(/^ruby\s+(\S+)/)&.[](1)
-    end
 
     def from_ruby_version
       @reader.read(".ruby-version")&.strip&.sub(/^ruby-/, "")
     end
 
     def from_gemfile
-      @reader.read("Gemfile")&.match(/^\s*ruby\s+['"](\d+\.\d+\.\d+)['"]/)&.[](1)
+      @reader.read("Gemfile")&.[](/^\s*ruby\s+['"](\d+\.\d+\.\d+)['"]/, 1)
     end
   end
 end
