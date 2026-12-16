@@ -14,7 +14,7 @@ module CaptiveStackDetector
 
     def initialize(reader)
       @reader = reader
-      @paths  = reader.list(".").sort.map { |entry| entry.delete_prefix("./") }.group_by { |path| self.class.kind(path) }
+      @paths  = reader.list(".").sort.group_by { |path| self.class.kind(path) }
     end
 
     # Tout le code d'un genre (:js ou :sql), fichier par fichier, en un seul texte.

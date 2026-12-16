@@ -35,6 +35,12 @@ RSpec.describe CaptiveStackDetector::RubyVersionDetector do
     expect(described_class.new(reader).detect).to be_nil
   end
 
+  it "ne se replie pas sur .ruby-version quand .tool-versions ne dit rien de ruby" do
+    allow(reader).to receive(:read).with(".tool-versions").and_return("nodejs 20.11.0\n")
+    allow(reader).to receive(:read).with(".ruby-version").and_return("3.2.1\n")
+    expect(described_class.new(reader).detect).to be_nil
+  end
+
   it "retourne nil si aucune source de version ruby" do
     expect(described_class.new(reader).detect).to be_nil
   end

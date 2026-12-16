@@ -265,6 +265,9 @@ RSpec.describe CaptiveStackDetector do
         stub_github_404("config/storage.yml")
         stub_github_404("Aptfile")
         stub_github_404("Gemfile.lock")
+        stub_github_404("public/index.php")
+        stub_github_404("index.php")
+        stub_github_404("composer.json")
         stub_github_404("public/index.html")
         stub_github_404("index.html")
       end
