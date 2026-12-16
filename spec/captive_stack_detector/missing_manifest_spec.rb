@@ -4,10 +4,10 @@ require "spec_helper"
 require "captive_stack_detector/missing_manifest"
 
 RSpec.describe CaptiveStackDetector::MissingManifest do
-  def error(paths) = described_class.error(double("reader", list: paths))
+  def error(paths) = described_class.error(double("reader", list: paths, read: nil))
 
   it "qualifie de monorepo un dépôt dont seuls les sous-dossiers directs portent un manifeste" do
-    paths = %w[./admin/package.json api/Gemfile api/package.json app/x/package.json README.md]
+    paths = %w[admin/package.json api/Gemfile api/package.json app/x/package.json README.md]
 
     expect(error(paths)).to have_attributes(reason: :monorepo, directories: %w[admin api])
   end

@@ -56,7 +56,7 @@ RSpec.describe CaptiveStackDetector::JsEnvDetector do
       .to_return(body: JSON.generate({ "tree" => tree }))
     stub_request(:get, "https://api.github.com/repos/#{repo}/contents/Gemfile").to_return(status: 404)
     stub_request(:get, "https://api.github.com/repos/#{repo}/contents/Procfile").to_return(status: 404)
-    %w[.nvmrc .tool-versions].each do |name|
+    %w[.nvmrc .tool-versions public/index.php index.php].each do |name|
       stub_request(:get, "https://api.github.com/repos/#{repo}/contents/#{name}").to_return(status: 404)
     end
     files.each do |path, content|

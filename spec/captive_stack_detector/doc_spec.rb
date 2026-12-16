@@ -16,6 +16,9 @@ RSpec.describe "CaptiveStackDetector::DOC_PATH" do
       "Aucun Gemfile ni package.json à la racine du dépôt.",
       "Gemfile trouvé, mais sans la gem rails.",
       "package.json trouvé, mais sans dépendance expo ni script start ou build.",
+      "composer.json trouvé, mais sans index.php à la racine ni dans public/.",
+      "Aucune version de PHP maintenue ne convient à cette application.",
+      "WordPress n'est pas pris en charge.",
     )
   end
 end

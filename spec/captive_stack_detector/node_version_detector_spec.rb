@@ -25,6 +25,12 @@ RSpec.describe CaptiveStackDetector::NodeVersionDetector do
     expect(described_class.new(reader).detect).to eq("18")
   end
 
+  it "ne se replie pas sur package.json quand .tool-versions ne dit rien de node" do
+    allow(reader).to receive(:read).with(".tool-versions").and_return("ruby 3.3.0\n")
+    allow(reader).to receive(:read).with("package.json").and_return('{"engines":{"node":"18"}}')
+    expect(described_class.new(reader).detect).to be_nil
+  end
+
   it "retourne nil si aucune source de version node" do
     expect(described_class.new(reader).detect).to be_nil
   end

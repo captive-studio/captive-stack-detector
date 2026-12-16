@@ -22,19 +22,12 @@ module CaptiveStackDetector
         type:            type,
         subtype:         @analyzer.subtype,
         services:        Services.new(database: @analyzer.database, queue: @analyzer.queue, backend: @analyzer.backend),
-        worker:          build_worker,
-        runtime:         Runtime.new(ruby: nil, node: @reader.node_version),
+        worker:          Worker.for(Procfile.worker(@reader.read("Procfile"))),
+        runtime:         Runtime.new(node: @reader.node_version),
         env_vars:        JsEnvDetector.new(@reader).detect,
         system_packages: [],
         public_env_prefix: @analyzer.public_env_prefix,
       )
-    end
-
-    private
-
-    def build_worker
-      command = Procfile.worker(@reader.read("Procfile"))
-      command ? Worker.new(command: command) : nil
     end
   end
 end

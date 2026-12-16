@@ -29,8 +29,7 @@ module CaptiveStackDetector
     private
 
     def build_worker
-      command = @analyzer.worker_command(@reader.read("Procfile")) || SolidQueueWorker.new(@reader, @analyzer).command
-      command ? Worker.new(command: command) : nil
+      Worker.for(@analyzer.worker_command(@reader.read("Procfile")) || SolidQueueWorker.new(@reader, @analyzer).command)
     end
 
     def system_packages

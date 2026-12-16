@@ -10,8 +10,7 @@ module CaptiveStackDetector
     end
 
     def detect
-      vars = @reader.list(".").sort.each_with_object({}) do |entry, found|
-        path = entry.delete_prefix("./")
+      vars = @reader.list(".").sort.each_with_object({}) do |path, found|
         parser = JsEnvFiles.parser(path)
         found.merge!(parser.scan(@reader.read(path).to_s)) if parser
       end
